@@ -1,0 +1,272 @@
+/* =========================
+   style.css — Versão final completa
+   Inclui: variáveis, responsividade, animações, acessibilidade,
+   partículas, modal calendário, overlay de confirmação com borboleta,
+   efeitos de botão, suporte prefers-reduced-motion e utilitários.
+   ========================= */
+
+/* =========================
+   Variáveis e base
+   ========================= */
+:root{
+  --bg-1: #120016;
+  --bg-2: #0f0014;
+  --accent-gold: #ffd24d;
+  --accent-gold-2: #ffb400;
+  --accent-purple: #800080;
+  --accent-purple-2: #a020f0;
+  --glass: rgba(255,255,255,0.04);
+  --glass-strong: rgba(255,255,255,0.06);
+  --text-light: #f3eaff;
+  --muted: #d9cfe6;
+  --shadow-strong: 0 20px 60px rgba(0,0,0,0.6);
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --transition-fast: 180ms;
+  --transition-medium: 300ms;
+  --max-width: 1100px;
+}
+
+/* Reset e base */
+* { box-sizing: border-box; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+html,body { height:100%; }
+body {
+  margin: 0;
+  font-family: 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: linear-gradient(180deg,var(--bg-1) 0%, var(--bg-2) 100%);
+  color: var(--text-light);
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+  -webkit-font-variant-ligatures: discretionary-ligatures;
+}
+
+/* Utilitários */
+.hidden { display:none !important; }
+.center { display:flex; align-items:center; justify-content:center; }
+.container { max-width:var(--max-width); margin:0 auto; padding:28px 20px 80px; position:relative; z-index:2; }
+.sr-only { position:absolute; left:-9999px; top:auto; width:1px; height:1px; overflow:hidden; }
+
+/* =========================
+   Efeitos globais
+   ========================= */
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.12) 1px, transparent 1px);
+  background-size: 90px 90px;
+  opacity: 0.12;
+  animation: glitter 10s linear infinite;
+  pointer-events:none;
+  z-index:0;
+}
+@keyframes glitter { from { background-position: 0 0 } to { background-position: 400px 400px } }
+
+.sparkle {
+  position: fixed;
+  width: 6px; height: 6px;
+  background: radial-gradient(circle, #fff 0%, var(--accent-gold) 40%, rgba(255,215,0,0.2) 100%);
+  border-radius:50%;
+  filter: blur(0.2px);
+  opacity:0.95;
+  pointer-events:none;
+  z-index:1;
+  animation: sparkle 3.2s infinite ease-in-out;
+}
+@keyframes sparkle {
+  0% { transform: translateY(0) scale(1); opacity:0.6; }
+  50% { transform: translateY(-8px) scale(1.4); opacity:1; }
+  100% { transform: translateY(0) scale(1); opacity:0.6; }
+}
+
+.glow {
+  box-shadow: 0 8px 30px rgba(0,0,0,0.45), 0 0 18px rgba(255,215,0,0.06) inset;
+}
+
+/* =========================
+   Header e CTA
+   ========================= */
+header { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:18px; }
+.logo {
+  width:220px;
+  display:block;
+  background-color: var(--bg-1);
+  border-radius: 12px;
+  padding:8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  object-fit:contain;
+}
+
+.header-cta { display:flex; gap:12px; align-items:center; }
+.botao-zap {
+  display:inline-flex; align-items:center; gap:10px;
+  background: linear-gradient(90deg,var(--accent-gold),var(--accent-gold-2));
+  color:#000; font-weight:700; padding:12px 18px; border-radius:var(--radius-pill);
+  text-decoration:none; box-shadow: 0 6px 18px rgba(255,180,0,0.18);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.botao-zap:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(255,180,0,0.28); }
+.botao-zap::before { content:"💬"; display:inline-block; animation: bounce 1.6s infinite; }
+@keyframes bounce { 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-6px) } }
+
+/* =========================
+   Galeria e cards
+   ========================= */
+.galeria {
+  display:grid;
+  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+  gap:20px;
+  margin-top:10px;
+}
+.card {
+  background: linear-gradient(180deg,var(--glass), rgba(255,255,255,0.01));
+  border-radius: var(--radius-lg);
+  padding:14px;
+  text-align:center;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+  transition: transform var(--transition-medium), box-shadow var(--transition-medium), opacity var(--transition-medium);
+  cursor:pointer;
+  will-change: transform;
+  opacity: 0;
+  transform: translateY(18px);
+}
+.card.visible { opacity:1; transform: translateY(0); }
+.card:hover { transform: translateY(-8px); box-shadow: 0 18px 40px rgba(0,0,0,0.55); }
+.card img { width:100%; height:180px; object-fit:cover; border-radius:10px; display:block; margin-bottom:10px; background:linear-gradient(180deg,#2b002b,#1a001a); }
+
+.titulo { font-weight:600; color:var(--text-light); margin-bottom:6px; }
+.preco { font-family:'Great Vibes', cursive; color: var(--accent-gold); font-size:20px; text-shadow: 0 0 8px #ffd700; }
+
+/* =========================
+   Modal calendário
+   ========================= */
+#calendario {
+  display:none;
+  position: fixed; inset:0;
+  z-index:100;
+  background: rgba(0,0,0,0.45);
+  backdrop-filter: blur(4px);
+  align-items:center; justify-content:center; padding:20px;
+}
+.calendario-box {
+  width:100%; max-width:760px;
+  background: #fff; color:#000;
+  border-radius: var(--radius-lg);
+  padding:20px;
+  box-shadow: var(--shadow-strong);
+}
+.calendario-header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+.calendario-header h2 { font-family:'Great Vibes', cursive; color:var(--accent-purple); margin:0; font-size:28px; }
+.close-btn { background:transparent; border:none; font-size:18px; cursor:pointer; padding:8px; border-radius:8px; }
+.datas, .horarios { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.data-btn {
+  background: linear-gradient(90deg,var(--accent-gold),var(--accent-gold-2));
+  border:none; padding:10px 12px; border-radius:8px; cursor:pointer;
+  font-family:'Great Vibes', cursive; font-size:16px; color:#000; transition: transform var(--transition-fast);
+}
+.data-btn:hover { transform: translateY(-4px); }
+.horario-btn {
+  background:#fff; color:var(--accent-purple); border:2px solid var(--accent-gold);
+  padding:10px 14px; border-radius:8px; cursor:pointer; font-family:'Great Vibes', cursive; font-size:16px;
+  transition: transform var(--transition-fast), background var(--transition-fast);
+}
+.horario-btn:hover { transform: translateY(-4px); background:#fff8e6; }
+.data-btn.selected, .horario-btn.selected { box-shadow: 0 8px 20px rgba(0,0,0,0.15); transform: translateY(-6px); }
+
+.calendario-actions { display:flex; gap:12px; justify-content:flex-end; margin-top:14px; }
+.confirmar-btn {
+  background: linear-gradient(90deg,var(--accent-purple),var(--accent-purple-2));
+  color:#fff; border:none; padding:12px 18px; border-radius:10px; font-weight:700; cursor:pointer;
+  transition: transform var(--transition-fast);
+}
+.confirmar-btn:active { transform: scale(.98); }
+.confirmar-btn[disabled] { opacity:.6; cursor:not-allowed; transform:none; }
+
+/* =========================
+   Overlay de confirmação e borboleta
+   ========================= */
+#mensagem-confirmacao {
+  display:none;
+  position: fixed; inset:0; z-index:200;
+  background: rgba(18,0,22,0.85);
+  backdrop-filter: blur(3px);
+  align-items:center; justify-content:center; padding:20px;
+}
+.mensagem-box {
+  text-align:center;
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+  padding:28px; border-radius:16px; box-shadow: var(--shadow-strong);
+  display:inline-block; max-width:92%; animation: zoomIn .9s cubic-bezier(.2,.9,.3,1) forwards;
+}
+@keyframes zoomIn { from { opacity:0; transform: scale(.85) } to { opacity:1; transform: scale(1) } }
+.borboleta { width:160px; display:block; margin:0 auto 12px; animation: flutter 2s ease-in-out infinite alternate; will-change: transform; }
+@keyframes flutter { from { transform: rotate(-8deg) translateY(0) } to { transform: rotate(8deg) translateY(-6px) } }
+.mensagem-final { font-family:'Great Vibes', cursive; color:var(--accent-gold); font-size:30px; text-shadow: 0 0 12px rgba(255,215,0,0.25); margin:6px 0 0; }
+
+.fade-in { animation: fadeInZoom 1.2s ease forwards; }
+@keyframes fadeInZoom { from { opacity:0; transform: scale(.85) } to { opacity:1; transform: scale(1) } }
+
+.mensagem-box .options-added { margin-top:12px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.mensagem-box .options-added .botao-zap { padding:8px 12px; border-radius:8px; font-size:14px; }
+
+/* =========================
+   Interações e microcopy
+   ========================= */
+.badge { display:inline-block; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,0.04); color:var(--muted); font-size:13px; }
+button:focus, a:focus { outline: 3px solid rgba(255,215,0,0.25); outline-offset:3px; border-radius:8px; }
+
+body, button { -webkit-user-select: none; -ms-user-select: none; user-select: none; }
+
+/* =========================
+   Acessibilidade e reduced motion
+   ========================= */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* Impressão */
+@media print {
+  body { background: #fff; color:#000; }
+  .logo, .botao-zap, .sparkle, #mensagem-confirmacao, #calendario { display:none !important; }
+}
+
+/* =========================
+   Responsividade
+   ========================= */
+@media (max-width: 920px) {
+  .logo { width:180px; }
+  .card img { height:160px; }
+  .mensagem-box { padding:20px; }
+  .borboleta { width:140px; }
+}
+@media (max-width: 720px) {
+  header { flex-direction:column; align-items:flex-start; gap:12px; }
+  .header-cta { width:100%; justify-content:flex-start; }
+  .botao-zap { width:100%; justify-content:center; padding:14px; }
+  .card img { height:150px; }
+  .mensagem-final { font-size:22px; }
+  .calendario-box { padding:14px; }
+}
+
+/* =========================
+   Performance e helpers de imagem
+   ========================= */
+img { max-width:100%; height:auto; display:block; }
+.img-placeholder { background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); min-height:120px; }
+
+/* Retina hint */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  /* Exemplo: .logo { background-image: url('logo@2x.png'); background-size: contain; } */
+}
+
+/* =========================
+   Pequenos utilitários dev
+   ========================= */
+.kv { font-weight:700; color:var(--muted); }
+.flex { display:flex; gap:10px; align-items:center; }
+
+/* =========================
+   Fim do arquivo
+   ========================= */
+
+

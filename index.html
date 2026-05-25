@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Studio de Unhas — Agendamento</title>
+  <meta name="theme-color" content="#ffd24d">
+
+  <!-- Favicon (arquivo na raiz) -->
+  <link rel="icon" href="favicon.png" type="image/png">
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Estilos (inline para garantir que tudo esteja em um único arquivo) -->
+  <style>
+    :root{
+      --bg-1: #120016;
+      --bg-2: #0f0014;
+      --accent-gold: #ffd24d;
+      --accent-gold-2: #ffb400;
+      --accent-purple: #800080;
+      --accent-purple-2: #a020f0;
+      --glass: rgba(255,255,255,0.04);
+      --text-light: #f3eaff;
+      --muted: #d9cfe6;
+      --shadow-strong: 0 20px 60px rgba(0,0,0,0.6);
+      --radius-lg: 14px;
+      --radius-pill: 999px;
+      --transition-fast: 180ms;
+      --transition-medium: 300ms;
+      --max-width: 1100px;
+    }
+    * { box-sizing: border-box; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    html,body { height:100%; }
+    body {
+      margin: 0;
+      font-family: 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,var(--bg-1) 0%, var(--bg-2) 100%);
+      color: var(--text-light);
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .container { max-width:var(--max-width); margin:0 auto; padding:28px 20px 80px; position:relative; z-index:2; }
+    body::before{
+      content:"";
+      position:fixed; inset:0;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.12) 1px, transparent 1px);
+      background-size: 90px 90px;
+      opacity: 0.12;
+      animation: glitter 10s linear infinite;
+      pointer-events:none;
+      z-index:0;
+    }
+    @keyframes glitter { from { background-position: 0 0 } to { background-position: 400px 400px } }
+
+    .sparkle {
+      position: fixed;
+      width: 6px; height: 6px;
+      background: radial-gradient(circle, #fff 0%, var(--accent-gold) 40%, rgba(255,215,0,0.2) 100%);
+      border-radius:50%;
+      filter: blur(0.2px);
+      opacity:0.95;
+      pointer-events:none;
+      z-index:1;
+      animation: sparkle 3.2s infinite ease-in-out;
+    }
+    @keyframes sparkle {
+      0% { transform: translateY(0) scale(1); opacity:0.6; }
+      50% { transform: translateY(-8px) scale(1.4); opacity:1; }
+      100% { transform: translateY(0) scale(1); opacity:0.6; }
+    }
+
+    header { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:18px; }
+    .logo { width:220px; display:block; background-color: var(--bg-1); border-radius: 12px; padding:8px; box-shadow: 0 6px 18px rgba(0,0,0,0.6); object-fit:contain; }
+
+    .header-cta { display:flex; gap:12px; align-items:center; }
+    .botao-zap {
+      display:inline-flex; align-items:center; gap:10px;
+      background: linear-gradient(90deg,var(--accent-gold),var(--accent-gold-2));
+      color:#000; font-weight:700; padding:12px 18px; border-radius:var(--radius-pill);
+      text-decoration:none; box-shadow: 0 6px 18px rgba(255,180,0,0.18);
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .botao-zap:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(255,180,0,0.28); }
+    .botao-zap::before { content:"💬"; display:inline-block; animation: bounce 1.6s infinite; }
+    @keyframes bounce { 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-6px) } }
+
+    .galeria {
+      display:grid;
+      grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+      gap:20px;
+      margin-top:10px;
+      align-items:start;
+    }
+    .card {
+      background: linear-gradient(180deg,var(--glass), rgba(255,255,255,0.01));
+      border-radius: var(--radius-lg);
+      padding:14px;
+      text-align:center;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+      transition: transform var(--transition-medium), box-shadow var(--transition-medium), opacity var(--transition-medium);
+      cursor:pointer;
+      will-change: transform;
+      opacity: 0;
+      transform: translateY(18px);
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-start;
+    }
+    .card.visible { opacity:1; transform: translateY(0); }
+    .card:hover { transform: translateY(-8px); box-shadow: 0 18px 40px rgba(0,0,0,0.55); }
+    .card img { width:100%; height:180px; object-fit:cover; border-radius:10px; display:block; margin-bottom:10px; background:linear-gradient(180deg,#2b002b,#1a001a); }
+
+    .titulo { font-weight:600; color:var(--text-light); margin-bottom:6px; }
+    .preco { font-family:'Great Vibes', cursive; color: var(--accent-gold); font-size:20px; text-shadow: 0 0 8px #ffd700; }
+
+    #calendario {
+      display:none;
+      position: fixed; inset:0;
+      z-index:100;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(4px);
+      align-items:center; justify-content:center; padding:20px;
+    }
+    .calendario-box {
+      width:100%; max-width:760px;
+      background: #fff; color:#000;
+      border-radius: var(--radius-lg);
+      padding:20px;
+      box-shadow: var(--shadow-strong);
+    }
+    .calendario-header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+    .calendario-header h2 { font-family:'Great Vibes', cursive; color:var(--accent-purple); margin:0; font-size:28px; }
+    .close-btn { background:transparent; border:none; font-size:18px; cursor:pointer; padding:8px; border-radius:8px; }
+    .datas, .horarios { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+    .data-btn {
+      background: linear-gradient(90deg,var(--accent-gold),var(--accent-gold-2));
+      border:none; padding:10px 12px; border-radius:8px; cursor:pointer;
+      font-family:'Great Vibes', cursive; font-size:16px; color:#000; transition: transform var(--transition-fast);
+    }
+    .data-btn:hover { transform: translateY(-4px); }
+    .horario-btn {
+      background:#fff; color:var(--accent-purple); border:2px solid var(--accent-gold);
+      padding:10px 14px; border-radius:8px; cursor:pointer; font-family:'Great Vibes', cursive; font-size:16px;
+      transition: transform var(--transition-fast), background var(--transition-fast);
+    }
+    .horario-btn:hover { transform: translateY(-4px); background:#fff8e6; }
+    .data-btn.selected, .horario-btn.selected { box-shadow: 0 8px 20px rgba(0,0,0,0.15); transform: translateY(-6px); }
+
+    .calendario-actions { display:flex; gap:12px; justify-content:flex-end; margin-top:14px; }
+    .confirmar-btn {
+      background: linear-gradient(90deg,var(--accent-purple),var(--accent-purple-2));
+      color:#fff; border:none; padding:12px 18px; border-radius:10px; font-weight:700; cursor:pointer;
+      transition: transform var(--transition-fast);
+    }
+    .confirmar-btn:active { transform: scale(.98); }
+    .confirmar-btn[disabled] { opacity:.6; cursor:not-allowed; transform:none; }
+
+    #mensagem-confirmacao {
+      display:none;
+      position: fixed; inset:0; z-index:200;
+      background: rgba(18,0,22,0.85);
+      backdrop-filter: blur(3px);
+      align-items:center; justify-content:center; padding:20px;
+    }
+    .mensagem-box {
+      text-align:center;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      padding:28px; border-radius:16px; box-shadow: var(--shadow-strong);
+      display:inline-block; max-width:92%; animation: zoomIn .9s cubic-bezier(.2,.9,.3,1) forwards;
+    }
+    @keyframes zoomIn { from { opacity:0; transform: scale(.85) } to { opacity:1; transform: scale(1) } }
+    .borboleta { width:160px; display:block; margin:0 auto 12px; animation: flutter 2s ease-in-out infinite alternate; will-change: transform; }
+    @keyframes flutter { from { transform: rotate(-8deg) translateY(0) } to { transform: rotate(8deg) translateY(-6px) } }
+    .mensagem-final { font-family:'Great Vibes', cursive; color:var(--accent-gold); font-size:30px; text-shadow: 0 0 12px rgba(255,215,0,0.25); margin:6px 0 0; }
+
+    .fade-in { animation: fadeInZoom 1.2s ease forwards; }
+    @keyframes fadeInZoom { from { opacity:0; transform: scale(.85) } to { opacity:1; transform: scale(1) } }
+
+    button:focus, a:focus { outline: 3px solid rgba(255,215,0,0.25); outline-offset:3px; border-radius:8px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+    }
+
+    @media (max-width: 920px) {
+      .logo { width:180px; }
+      .card img { height:160px; }
+      .mensagem-box { padding:20px; }
+      .borboleta { width:140px; }
+    }
+    @media (max-width: 720px) {
+      header { flex-direction:column; align-items:flex-start; gap:12px; }
+      .header-cta { width:100%; justify-content:flex-start; }
+      .botao-zap { width:100%; justify-content:center; padding:14px; }
+      .card img { height:150px; }
+      .mensagem-final { font-size:22px; }
+      .calendario-box { padding:14px; }
+    }
+    img { max-width:100%; height:auto; display:block; }
+  </style>
+</head>
+<body>
+  <!-- Decorações -->
+  <div class="sparkle" style="top:12%; left:18%; animation-delay:0s;"></div>
+  <div class="sparkle" style="top:28%; left:72%; animation-delay:.6s;"></div>
+  <div class="sparkle" style="top:68%; left:42%; animation-delay:1.2s;"></div>
+  <div class="sparkle" style="top:82%; left:78%; animation-delay:.9s;"></div>
+
+  <div class="container" role="main">
+    <header>
+      <img src="images/logo.png" alt="Logo do Studio" class="logo" />
+      <div class="header-cta">
+        <a class="botao-zap" id="cta-whatsapp" href="https://wa.me/5511978483961" target="_blank" rel="noopener noreferrer">
+          Marque seu horário - +55 11 97848-3961
+        </a>
+      </div>
+    </header>
+
+    <section aria-labelledby="servicos-title">
+      <h1 id="servicos-title" style="font-family:'Great Vibes', cursive; font-size:40px; margin:6px 0 12px; color:#ffd24d;">Studio de Unhas</h1>
+      <p style="max-width:760px; margin:0 auto 18px; color:#e6d9f0;">
+        Agende seu horário de forma rápida e prática. Clique em qualquer serviço abaixo para escolher data e horário.
+      </p>
+    </section>
+
+    <!-- Galeria de serviços: mantenha os nomes de arquivos em minúsculas na pasta images/ -->
+    <section class="galeria" aria-label="Serviços e preços">
+      <div class="card" data-servico="Unha em Gel" tabindex="0" role="button" aria-pressed="false">
+        <img src="images/unha1.png" alt="Unha em Gel" loading="lazy" />
+        <div class="titulo">Unha em Gel</div>
+        <div class="preco">R$110</div>
+      </div>
+
+      <div class="card" data-servico="Poligel" tabindex="0" role="button" aria-pressed="false">
+        <img src="images/polygel.png" alt="Poligel" loading="lazy" />
+        <div class="titulo">Poligel</div>
+        <div class="preco">R$100</div>
+      </div>
+
+      <div class="card" data-servico="Fibra de Vidro" tabindex="0" role="button" aria-pressed="false">
+        <img src="images/fibra-de-vidro.png" alt="Fibra de Vidro" loading="lazy" />
+        <div class="titulo">Fibra de Vidro</div>
+        <div class="preco">R$130</div>
+      </div>
+
+      <div class="card" data-servico="Fibra em Gel" tabindex="0" role="button" aria-pressed="false">
+        <img src="images/fibra-de-gel.png" alt="Fibra em Gel" loading="lazy" />
+        <div class="titulo">Fibra em Gel</div>
+        <div class="preco">R$115</div>
+      </div>
+
+      <div class="card" data-servico="Gel na Tips" tabindex="0" role="button" aria-pressed="false">
+        <img src="images/gel-de-tips.png" alt="Gel na Tips" loading="lazy" />
+        <div class="titulo">Gel na Tips</div>
+        <div class="preco">R$145</div>
+      </div>
+
+      <div class="card" data-servico="Soft Gel" tabindex="0" role="button" aria-pressed="false">
+        <img src="images/soft-gel.png" alt="Soft Gel" loading="lazy" />
+        <div class="titulo">Soft Gel</div>
+        <div class="preco">R$90</div>
+      </div>
+
+      <!-- Novos serviços solicitados -->
+      <div class="card" data-servico="Acrigel" tabindex="0" role="button" aria-pressed="false">
+        <img src="images/acrigel.png" alt="Acrigel" loading="lazy" />
+        <div class="titulo">Acrigel</div>
+        <div class="preco">R$120</div>
+      </div>
+
+      <div class="card" data-servico="Esmaltação Comum" tabindex="0" role="button" aria-pressed="false">
+        <img src="images/esmaltacao-comum.png" alt="Esmaltação Comum" loading="lazy" />
+        <div class="titulo">Esmaltação Comum</div>
+        <div class="preco">R$30</div>
+      </div>
+
+      <div class="card" data-servico="Blindagem Comum" tabindex="0" role="button" aria-pressed="false">
+        <img src="images/blindagem-comum.png" alt="Blindagem Comum" loading="lazy" />
+        <div class="titulo">Blindagem Comum</div>
+        <div class="preco">R$80</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal calendário -->
+  <div id="calendario" role="dialog" aria-modal="true" aria-labelledby="calendario-title">
+    <div class="calendario-box" role="document">
+      <div class="calendario-header">
+        <h2 id="calendario-title">Selecione uma data</h2>
+        <button class="close-btn" id="fechar-calendario" aria-label="Fechar calendário">✕</button>
+      </div>
+
+      <div>
+        <div style="font-weight:600; margin-bottom:6px;">Datas disponíveis</div>
+        <div id="datas" class="datas" aria-live="polite"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div style="font-weight:600; margin-bottom:6px;">Horários</div>
+        <div id="horarios" class="horarios" aria-live="polite"></div>
+      </div>
+
+      <div class="calendario-actions">
+        <button id="voltarBtn" class="close-btn" style="background:#f3f3f3; border-radius:8px;">Voltar</button>
+        <button id="confirmarBtn" class="confirmar-btn" disabled>Confirmar horário ✅</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mensagem de confirmação -->
+  <div id="mensagem-confirmacao" role="status" aria-live="polite">
+    <div class="mensagem-box" id="mensagem-box">
+      <img src="images/borboleta.png" alt="" class="borboleta" aria-hidden="true" />
+      <div class="mensagem-final">Obrigada por marcar o seu horário comigo 💜</div>
+      <div style="margin-top:10px; font-size:14px; color:#e9d8ff;">Você será redirecionado ao WhatsApp para confirmar.</div>
+    </div>
+  </div>
+
+  <!-- Áudio de confirmação (coloque em sounds/chime.mp3) -->
+  <audio id="confirm-sound" preload="auto">
+    <source src="sounds/chime.mp3" type="audio/mpeg">
+    <source src="sounds/chime.ogg" type="audio/ogg">
+  </audio>
+
+  <!-- Script principal: comportamento, PWA manifest dinâmico e registro de service worker via blob -->
+  <script>
+    /* ---------- Elementos e estado ---------- */
+    const cards = Array.from(document.querySelectorAll('.card'));
+    const calendario = document.getElementById('calendario');
+    const datasDiv = document.getElementById('datas');
+    const horariosDiv = document.getElementById('horarios');
+    const confirmarBtn = document.getElementById('confirmarBtn');
+    const fecharCalendarioBtn = document.getElementById('fechar-calendario');
+    const voltarBtn = document.getElementById('voltarBtn');
+    const mensagemConfirmacao = document.getElementById('mensagem-confirmacao');
+    const mensagemBox = document.getElementById('mensagem-box');
+    const confirmSound = document.getElementById('confirm-sound');
+
+    let dataSelecionada = null;
+    let horarioSelecionado = null;
+    let servicoSelecionado = null;
+
+    /* ---------- Acessibilidade e abertura do calendário ---------- */
+    cards.forEach(card => {
+      card.addEventListener('click', () => abrirCalendario(card));
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirCalendario(card); }
+      });
+    });
+
+    function abrirCalendario(card) {
+      servicoSelecionado = card.dataset.servico || 'Serviço';
+      dataSelecionada = null;
+      horarioSelecionado = null;
+      confirmarBtn.disabled = true;
+      datasDiv.innerHTML = '';
+      horariosDiv.innerHTML = '';
+      gerarDatas();
+      calendario.style.display = 'flex';
+      setTimeout(() => { datasDiv.querySelector('button')?.focus(); }, 120);
+    }
+
+    fecharCalendarioBtn.addEventListener('click', fecharCalendario);
+    voltarBtn.addEventListener('click', fecharCalendario);
+
+    function fecharCalendario() {
+      calendario.style.display = 'none';
+      datasDiv.innerHTML = '';
+      horariosDiv.innerHTML = '';
+      confirmarBtn.disabled = true;
+    }
+
+    /* ---------- Gerar datas (14 dias, sem domingos) ---------- */
+    function gerarDatas() {
+      datasDiv.innerHTML = '';
+      const hoje = new Date();
+      for (let i = 0; i < 14; i++) {
+        const dia = new Date(hoje);
+        dia.setDate(hoje.getDate() + i);
+        const diaSemana = dia.getDay();
+        if (diaSemana === 0) continue; // pular domingos
+        const btn = document.createElement('button');
+        btn.className = 'data-btn';
+        btn.type = 'button';
+        btn.textContent = dia.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
+        btn.title = dia.toLocaleDateString('pt-BR');
+        btn.addEventListener('click', () => {
+          Array.from(datasDiv.children).forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          dataSelecionada = new Date(dia);
+          gerarHorarios(dia);
+        });
+        datasDiv.appendChild(btn);
+      }
+      if (!datasDiv.children.length) {
+        datasDiv.innerHTML = '<div style="color:#666; padding:8px;">Sem datas disponíveis.</div>';
+      }
+    }
+
+    /* ---------- Gerar horários (8:00 - 20:00) e bloquear horários passados ---------- */
+    function gerarHorarios(dia) {
+      horariosDiv.innerHTML = '';
+      confirmarBtn.disabled = true;
+      horarioSelecionado = null;
+      const agora = new Date();
+      for (let h = 8; h <= 20; h++) {
+        const horario = new Date(dia);
+        horario.setHours(h, 0, 0, 0);
+        // se a data for hoje, bloqueia horários anteriores
+        if (horario <= agora) continue;
+        const btn = document.createElement('button');
+        btn.className = 'horario-btn';
+        btn.type = 'button';
+        btn.textContent = (h < 10 ? '0' + h : h) + ':00';
+        btn.addEventListener('click', () => {
+          Array.from(horariosDiv.children).forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          horarioSelecionado = btn.textContent;
+          confirmarBtn.disabled = false;
+          confirmarBtn.focus();
+        });
+        horariosDiv.appendChild(btn);
+      }
+      if (!horariosDiv.children.length) {
+        horariosDiv.innerHTML = '<div style="color:#666; padding:8px;">Sem horários disponíveis para essa data.</div>';
+      }
+    }
+
+    /* ---------- Confirmar horário: tocar som, mostrar mensagem e abrir WhatsApp ---------- */
+    confirmarBtn.addEventListener('click', async () => {
+      if (!dataSelecionada || !horarioSelecionado) return;
+
+      calendario.style.display = 'none';
+
+      try { if (confirmSound && confirmSound.play) { confirmSound.currentTime = 0; await confirmSound.play(); } } catch(e) {}
+
+      mensagemConfirmacao.style.display = 'flex';
+      mensagemBox.classList.remove('fade-in');
+      void mensagemBox.offsetWidth;
+      mensagemBox.classList.add('fade-in');
+
+      const dataStr = dataSelecionada.toLocaleDateString('pt-BR');
+      const mensagem = `Olá, gostaria de confirmar meu horário para ${servicoSelecionado} em ${dataStr} às ${horarioSelecionado}. Está disponível?`;
+      const waUrl = `https://wa.me/5511978483961?text=${encodeURIComponent(mensagem)}`;
+
+      // Abrir nova aba (ação do usuário) para evitar bloqueio de popup
+      const win = window.open('about:blank', '_blank');
+
+      setTimeout(() => {
+        try {
+          if (win && !win.closed) win.location.href = waUrl;
+          else window.open(waUrl, '_blank');
+        } catch (e) {
+          window.open(waUrl, '_blank');
+        }
+        mensagemConfirmacao.style.display = 'none';
+        mensagemBox.classList.remove('fade-in');
+      }, 1600);
+    });
+
+    mensagemConfirmacao.addEventListener('click', (e) => {
+      if (e.target === mensagemConfirmacao) mensagemConfirmacao.style.display = 'none';
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (calendario.style.display === 'flex') fecharCalendario();
+        if (mensagemConfirmacao.style.display === 'flex') mensagemConfirmacao.style.display = 'none';
+      }
+    });
+
+    /* ---------- Animação de entrada dos cards ---------- */
+    function revealOnScroll() {
+      const trigger = window.innerHeight * 0.85;
+      document.querySelectorAll('.card').forEach(card => {
+        const top = card.getBoundingClientRect().top;
+        if (top < trigger) card.classList.add('visible');
+        else card.classList.remove('visible');
+      });
+    }
+    window.addEventListener('scroll', revealOnScroll);
+    window.addEventListener('load', revealOnScroll);
+    revealOnScroll();
+
+    // Evitar múltiplos cliques rápidos
+    document.addEventListener('mousedown', (e) => { if (e.detail > 1) e.preventDefault(); });
+
+    /* ---------- Criar manifest dinamicamente (não precisa de arquivo separado) ---------- */
+    (function createManifest() {
+      try {
+        const manifest = {
+          name: "Studio de Unhas",
+          short_name: "Studio",
+          start_url: "/",
+          display: "standalone",
+          background_color: "#120016",
+          theme_color: "#ffd24d",
+          icons: [
+            { src: "/favicon.png", sizes: "192x192", type: "image/png" },
+            { src: "/favicon.png", sizes: "512x512", type: "image/png" }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = url;
+        document.head.appendChild(link);
+      } catch (e) { /* se falhar, não quebra a página */ }
+    })();
+
+    /* ---------- Registrar service worker via blob (sw.js embutido) ---------- */
+    (function registerSW() {
+      if (!('serviceWorker' in navigator)) return;
+      const swCode = `
+        const CACHE = 'studio-cache-v1';
+        const ASSETS = [
+          '/',
+          '/index.html',
+          '/favicon.png',
+          '/style.css',
+          '/images/logo.png',
+          '/images/borboleta.png'
+        ];
+        self.addEventListener('install', event => {
+          event.waitUntil(
+            caches.open(CACHE).then(cache => cache.addAll(ASSETS)).catch(()=>{})
+          );
+          self.skipWaiting();
+        });
+        self.addEventListener('fetch', event => {
+          event.respondWith(
+            caches.match(event.request).then(cached => {
+              if (cached) return cached;
+              return fetch(event.request).then(resp => {
+                // opcional: cachear respostas de imagens e css
+                return resp;
+              }).catch(()=>caches.match('/index.html'));
+            })
+          );
+        });
+        self.addEventListener('activate', event => {
+          event.waitUntil(
+            caches.keys().then(keys => Promise.all(
+              keys.filter(k => k !== CACHE).map(k => caches.delete(k))
+            ))
+          );
+          self.clients.claim();
+        });
+      `;
+      try {
+        const blob = new Blob([swCode], { type: 'text/javascript' });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).catch(()=>{});
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+</body>
+</html>
